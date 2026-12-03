@@ -30,7 +30,8 @@ Three decoupled testing systems built on snapshots: {mod}`libvt.testing`, {mod}`
 :::{grid-item-card} Which screen am I testing?
 :link: tmux-screens
 :link-type: doc
-Compare a tmux pane with an attached client in copy mode and route a mouse click after a resize.
+Compare a tmux pane with an attached client in copy mode and route a mouse
+click after a resize.
 :::
 
 :::{grid-item-card} Synchronized Output & `asyncio`
