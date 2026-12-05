@@ -155,6 +155,10 @@ and POSIX `vt_pty` fixtures with no snapshot-tool dependencies:
 >>> test_prompt(libvt.Terminal)
 ```
 
+The [fzf cookbook test](https://github.com/tmux-python/libvt/blob/master/tests/test_fzf_cookbook.py)
+checks the highlighted row, the record accepted with Enter, and the empty result
+on Escape.
+
 ### Persist `.ambr` snapshots (`libvt[syrupy]`)
 
 [`libvt.contrib.syrupy`][contrib_syrupy] (`libvt[syrupy]`) adapts
