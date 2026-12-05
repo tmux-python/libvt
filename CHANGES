@@ -8,6 +8,20 @@ _Notes on the upcoming release will go here._
 
 ### What's new
 
+#### Drive terminal processes synchronously (#142)
+
+{func}`~libvt.contrib.subprocess.open_terminal` opens an interactive child on a
+POSIX PTY or Windows ConPTY, returning a
+{class}`~libvt.contrib.subprocess.TerminalProcess` handle. Use
+{func}`~libvt.contrib.subprocess.run_terminal` to collect a child's exit
+status, final viewport, and bounded output in a
+{class}`~libvt.contrib.subprocess.CompletedTerminal` result. Both
+{class}`~libvt.contrib.subprocess.TerminalProcess` and
+{class}`~libvt.contrib.subprocess.Capture` implement
+{class}`~libvt.testing.SupportsVtTarget` for
+{func}`~libvt.testing.vt_screen` and
+{func}`~libvt.testing.serialize_vt_snapshot`.
+
 #### Recorder protocol, target protocol, and state replacement (#203)
 
 Pass any {class}`~libvt.recorder.TerminalRecorder` implementation to
@@ -26,6 +40,28 @@ directly. {func}`~libvt.modes.is_private_mode_supported` exposes profile mode
 support queries, and {class}`~libvt.snapshot.SnapshotDict` types the dictionary
 returned by {meth}`~libvt.snapshot.Snapshot.to_dict`.
 
+#### Find snapshot text by cell coordinates (#133)
+
+{meth}`~libvt.snapshot.Snapshot.find_cells` returns each visible match as a
+{class}`~libvt.snapshot.CellSpan` with a row and a half-open column range.
+Use the coordinates to click or inspect labels that include wide or
+combined graphemes.
+
+#### Replay failed pytest terminal tests (#139)
+
+Run pytest with `--vt-replay-dir` to save the bytes fed to the terminal,
+resizes, initial encoding, and the observed screen from a failed test. Run
+`python -m libvt replay` on the saved file to check the final rows, wraps,
+styles, and cursor offline. See {ref}`replaying-pytest-failures`.
+
+### Fixes
+
+#### Identify hidden screen assertion differences (#139)
+
+{func}`~libvt.testing.assert_screen` reports the first differing row or
+column even when box padding hides a written space or expected text lies
+beyond the viewport.
+
 ### Documentation
 
 #### Split API reference into per-module pages
@@ -35,6 +71,30 @@ Add dedicated API reference pages for {mod}`libvt.views`,
 {mod}`libvt.aio` and {mod}`libvt.contrib` (including `tmux` submodules and
 `syrupy`) into per-module directories, and add Sphinx `rediraffe` redirects for
 moved API URLs.
+
+#### Drive a Python child from the README (#131)
+
+The README example starts a child in a POSIX terminal, sends input, and
+waits for the child's response on screen. Use it to check that a program
+consumed input after the terminal echoed it.
+
+#### Test selection and cancellation in fzf (#138)
+
+The {ref}`fzf recipe <topics-testing-fzf>` drives a real picker in a private
+PTY. Check the highlighted item, selected output, and exit status after
+sending Enter or Escape.
+
+#### Play and replay The Last Beacon (#140)
+
+The {ref}`game walkthrough <topics-interactive-game>` drives a playable
+terminal game, checks its winning screen after resizing, and replays a
+saved run from the command line.
+
+#### Observe a pane and its attached tmux client (#141)
+
+The {doc}`tmux screen guide <topics/tmux-screens>` compares application
+output with an attached client's copy-mode view. The example translates a
+pane-local click after resize and checks which child received it.
 
 ## libvt 0.0.1a6 (2026-12-05)
 

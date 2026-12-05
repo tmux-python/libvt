@@ -11,6 +11,32 @@ or use it to test terminal programs.
 Requires Python 3.12 or later (CPython and PyPy). Written in Python, with type
 annotations and no runtime dependencies.
 
+## Drive a terminal program
+
+On POSIX, use [`open_pty()`][open_pty] to launch a program, send input, and
+wait for a response on its screen. The child prints `Taken: key` after it
+reads the command.
+
+```python
+>>> import asyncio
+>>> import os
+>>> import sys
+>>> from libvt.aio import open_pty
+
+>>> async def take_key() -> None:
+...     child = "print('Quay'); print('Taken: ' + input())"
+...     async with open_pty([sys.executable, "-u", "-c", child]) as session:
+...         await session.wait_for("Quay", timeout=5)
+...         session.paste("key")
+...         session.send_key("enter")
+...         await session.wait_for(
+...             lambda screen: "Taken: key" in screen.lines, timeout=5
+...         )
+
+>>> if os.name == "posix":
+...     asyncio.run(take_key())
+```
+
 ## Installation
 
 Install with `uv`:
@@ -41,6 +67,9 @@ breaking API changes; pin `libvt>=0.0.1a6,<0.1` while the package is pre-1.0.
 
 ## Quickstart
 
+For a complete PTY walkthrough,
+[play, test, and replay The Last Beacon](https://libvt.git-pull.com/topics/interactive-game/).
+
 ### Feed bytes and inspect immutable snapshots
 
 Each call to [`feed()`][feed] updates the screen. Read live text and cursor
@@ -65,7 +94,12 @@ styles:
   r0[0..11]: bold fg=green
 >>> snap.viewport(offset=1).lines
 ('booting', 'Loading 20%')
+>>> snap.find_cells("done")
+(CellSpan(row=1, start=0, stop=4),)
 ```
+
+Use [`Snapshot.find_cells()`][find_cells] to turn a visible label into cell
+coordinates for a click, highlight, or assertion.
 
 ### Assert screen boxes inline
 
@@ -133,7 +167,10 @@ styles:
 
 [`libvt.pytest_plugin`][pytest_plugin] (`libvt[pytest]`) provides `vt_terminal`
 (wired to a 4 KiB `FlightRecorder`), `vt_factory`, `vt_recorder`, `vt_parser`,
-and POSIX `vt_pty` fixtures with no snapshot-tool dependencies:
+and POSIX `vt_pty` fixtures with no snapshot-tool dependencies.
+
+Use `--vt-replay-dir` to [replay a failed terminal test][pytest_replay]
+from the bytes and resizes saved by pytest.
 
 ```python
 >>> import libvt
@@ -154,6 +191,10 @@ and POSIX `vt_pty` fixtures with no snapshot-tool dependencies:
 ...     )
 >>> test_prompt(libvt.Terminal)
 ```
+
+The [fzf cookbook test](https://github.com/tmux-python/libvt/blob/master/tests/test_fzf_cookbook.py)
+checks the highlighted row, the record accepted with Enter, and the empty result
+on Escape.
 
 ### Persist `.ambr` snapshots (`libvt[syrupy]`)
 
@@ -203,22 +244,31 @@ styles:
   (`?2026`).
 - Encode keyboard, mouse, focus, and paste events according to the active
   terminal modes.
+- Drive [terminal processes](https://libvt.git-pull.com/api/contrib/subprocess/)
+  synchronously on POSIX or Windows.
 - Run terminal programs on POSIX PTYs or connect to `asyncio` streams.
 
 Read `tmux` captures as screen cells and decode control-mode output with
-[`libvt.contrib.tmux`](https://libvt.git-pull.com/api/contrib/tmux/). Full
-guides and API reference are at [libvt.git-pull.com](https://libvt.git-pull.com/).
+[`libvt.contrib.tmux`](https://libvt.git-pull.com/api/contrib/tmux/). See
+[Which screen am I testing?](https://libvt.git-pull.com/topics/tmux-screens/)
+and its
+[runnable example](https://github.com/tmux-python/libvt/blob/master/examples/tmux_screens.py)
+for attached-client checks. Full guides and API reference are at
+[libvt.git-pull.com](https://libvt.git-pull.com/).
 
 ## License
 
 MIT License. See [LICENSE](LICENSE).
 
+[open_pty]: https://libvt.git-pull.com/api/aio/pty/#libvt.aio.open_pty
 [feed]: https://libvt.git-pull.com/api/terminal/#libvt.terminal.Terminal.feed
+[find_cells]: https://libvt.git-pull.com/topics/snapshots/#locate-text-by-cell-coordinates
 [committed]: https://libvt.git-pull.com/api/terminal/#libvt.terminal.Terminal.committed
 [viewport]: https://libvt.git-pull.com/api/snapshot/#libvt.snapshot.Snapshot.viewport
 [assert_screen_box]: https://libvt.git-pull.com/api/testing/#libvt.testing.assert_screen_box
 [contrib_syrupy]: https://libvt.git-pull.com/api/contrib/syrupy/
 [pytest_plugin]: https://libvt.git-pull.com/api/pytest_plugin/
+[pytest_replay]: https://libvt.git-pull.com/topics/testing/#replay-a-failed-terminal-test
 [vt_snapshot]: https://libvt.git-pull.com/api/contrib/syrupy/#libvt.contrib.syrupy.vt_snapshot
 [vt_screen]: https://libvt.git-pull.com/api/testing/#libvt.testing.vt_screen
 [serialize_vt_snapshot]: https://libvt.git-pull.com/api/testing/#libvt.testing.serialize_vt_snapshot

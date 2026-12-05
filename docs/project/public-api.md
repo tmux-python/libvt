@@ -25,8 +25,9 @@ Import specialized types and helpers from their owning submodules:
 - {mod}`libvt.parser`, {mod}`libvt.screen`, {mod}`libvt.views`,
   {mod}`libvt.snapshot`, {mod}`libvt.format`, {mod}`libvt.recorder`, and
   {mod}`libvt.terminal` — streaming VT500 parser, screen grids and views,
-  immutable snapshots and incremental {class}`~libvt.snapshot.SyncToken` /
+  immutable snapshots, incremental {class}`~libvt.snapshot.SyncToken` /
   {class}`~libvt.snapshot.ScreenDelta` replicas,
+  {class}`~libvt.snapshot.CellSpan` coordinates,
   {class}`~libvt.format.Formatter`, and {class}`~libvt.recorder.TerminalRecorder`
 - {mod}`libvt.input`, {mod}`libvt.aio`, and {mod}`libvt.codec` — mode-aware
   input encoders, {class}`~libvt.aio.AsyncSession` transports, and sequence
@@ -44,6 +45,9 @@ Import specialized types and helpers from their owning submodules:
   {mod}`~libvt.contrib.tmux.control`) — decoupled `tmux` inner-pane profiles,
   `capture-pane` decoders, multi-pane window compositing, and `-C` / `-CC`
   control-mode parser and pane sync
+- {mod}`libvt.contrib.subprocess` — synchronous child processes with
+  {func}`~libvt.contrib.subprocess.open_terminal` and
+  {func}`~libvt.contrib.subprocess.run_terminal` on POSIX PTYs and Windows ConPTY
 - {mod}`libvt.contrib.syrupy` — optional `syrupy` `.ambr` adapter
   (`libvt[syrupy]`): {class}`~libvt.contrib.syrupy.VtSnapshotExtension` and
   conditional {fixture}`vt_snapshot` `pytest11` fixture

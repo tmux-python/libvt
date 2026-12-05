@@ -479,6 +479,86 @@ with no dependency on `syrupy` or any other snapshot tool:
 >>> test_parser_actions(vt_parser)  # doctest: +HIDE
 ```
 
+(topics-testing-fzf)=
+
+### Select or cancel in fzf
+
+[fzf](https://github.com/junegunn/fzf) reads candidates from standard input,
+draws its picker on the controlling terminal, and writes the accepted record
+to standard output. Use {func}`~libvt.aio.open_pty` for the screen and redirect
+the records to files in the test directory. The picker gets an 8-row,
+40-column PTY and uses that directory for temporary files. The test checks
+the highlighted row on the PTY and reads the selected record from the file.
+
+The test uses [pytest-asyncio](https://pytest-asyncio.readthedocs.io/).
+Install fzf on a POSIX host, then run both outcomes from the repository root.
+
+```console
+$ uv run pytest tests/test_fzf_cookbook.py
+```
+
+```{literalinclude} ../../tests/test_fzf_cookbook.py
+:language: python
+:start-at: import asyncio
+:end-before: pytestmark =
+```
+
+Down highlights the second Cedar record. Enter returns that line with a
+newline. Escape exits with status 130 and leaves the selection file empty.
+
+(replaying-pytest-failures)=
+
+### Replay a failed terminal test
+
+Pass `--vt-replay-dir` to capture failures from tests using
+{fixture}`vt_terminal`, {fixture}`vt_factory`, or POSIX {fixture}`vt_pty`.
+The {download}`example <../../examples/replay_prompt.py>` draws `X` while
+the screen is four columns wide. After widening the screen, it writes a
+space in column 4. The assertion deliberately omits that space.
+
+```{literalinclude} ../../examples/replay_prompt.py
+:language: python
+:start-at: from libvt.pytest_plugin
+```
+
+Run the failing test from the repository root to save the trace.
+
+```console
+$ uv run pytest -q examples/replay_prompt.py --vt-replay-dir=.vt-replays
+```
+
+Run `python -m libvt replay` with the JSON path printed in the test report.
+The replay command runs offline with libvt installed. It feeds the captured
+bytes to a fresh terminal, applies each resize in order, and prints the box
+and style spans. Python string literals show written spaces in the visible
+rows. Pass `--chunk-size 1` to replay each feed one byte at a time. The CLI
+exits with status 1 if replay is unavailable or the captured frame differs.
+
+{func}`~libvt.testing.assert_screen` reports the first differing row or
+zero-based display column and shows the full glyph on each side. It prints
+a written trailing space as `' '` and shows `padding` past the written cells.
+Pass the live fixture terminal to capture the expected rows and the exact
+state at the assertion.
+A boxed assertion captures its actual rows at the assertion. A plain pytest
+failure or an assertion on an immutable snapshot captures the fixture terminals
+as they stand at the end of the test call. The artifact cannot infer the
+expected cells or recover an earlier snapshot from those assertions.
+
+Replay preserves the terminal's initial `encoding` (`"utf-8"` or `"latin-1"`)
+and uses the default profile, policy, and limits. A custom event callback
+leaves the trace incomplete. The plugin tracks
+{meth}`~libvt.terminal.Terminal.feed`, the bytes consumed by
+{meth}`~libvt.terminal.Terminal.feed_until`, and caller-initiated
+{meth}`~libvt.terminal.Terminal.resize`. With `vt_pty`, the trace begins
+before the first read of the child's output. Set `rows`, `cols`, and `env`
+when the child needs fixed dimensions or a controlled `TMPDIR`. The file
+includes output from the child and any input the terminal echoed.
+
+Capture stops after 1 MiB of input or 10,000 events per terminal. Unsupported
+configuration, oversized geometry or an incomplete history can still produce
+a diagnostic artifact with actual rows and the assertion difference. The
+JSON includes raw terminal bytes, which may contain private data.
+
 ---
 
 ## Syrupy `.ambr` adapter (`libvt.contrib.syrupy`)
