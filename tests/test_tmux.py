@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import pathlib
 import selectors
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -24,6 +26,7 @@ from libvt.contrib.tmux import (
     build_tmux_capture_command,
     decode_tmux_capture,
     parse_flagged_line,
+    parse_tmux_version,
     tmux_profile,
     unescape_tmux_control_output,
 )
@@ -2078,3 +2081,81 @@ def test_tmux_process_watch_rechecks_a_capture_once() -> None:
 
     with pytest.raises(ProtocolError, match=r"3\.2"):
         TmuxPaneSync("%0", tmux_version="3.1c").watch_process()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="attached tmux requires a POSIX PTY")
+@pytest.mark.parametrize(
+    ("stale", "optimized"), [(False, False), (True, False), (True, True)]
+)
+def test_attached_tmux_screen_example(
+    tmp_path: pathlib.Path, stale: bool, optimized: bool
+) -> None:
+    """Exercise the guide against a real attached client and a stale origin."""
+    binary = shutil.which(os.environ.get("TMUX_BIN", "tmux"))
+    if binary is None:
+        pytest.skip("tmux binary not installed")
+    version = subprocess.check_output([binary, "-V"], text=True, timeout=5).strip()
+    if parse_tmux_version(version) < (3, 1):
+        pytest.skip("The example requires tmux 3.1 or newer")
+    commands = subprocess.check_output(
+        [binary, "-S", str(tmp_path / "s"), "list-commands", "capture-pane"],
+        text=True,
+        timeout=5,
+    )
+    flags = commands.partition("[")[2].partition("]")[0]
+    if "N" not in flags:
+        pytest.skip("tmux capture-pane -N is unavailable")
+    script = pathlib.Path(__file__).resolve().parents[1] / "examples/tmux_screens.py"
+    args = [sys.executable, str(script), "--tmux", binary]
+    if optimized:
+        args.insert(1, "-O")
+    if stale:
+        args.append("--stale-origin")
+    result = subprocess.run(
+        args, capture_output=True, text=True, timeout=30, check=False
+    )
+    if stale:
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert "Picker reported release row=2 col=11" in result.stderr
+    else:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "app pane: ARCHIVE LIVE" in result.stdout
+        assert "attached copy mode: Ledger entry 00" in result.stdout
+        assert "Picker received press, release and key at (2, 3)" in result.stdout
+
+        assert ("mode capture at scroll offset: Ledger entry 00" in result.stdout) == (
+            "M" in flags
+        )
+
+
+@pytest.mark.asyncio
+async def test_tmux_example_reaps_cancelled_command(tmp_path: pathlib.Path) -> None:
+    """Drain full command pipes and reap the child when the caller cancels."""
+    if sys.platform == "win32":
+        pytest.skip("the tmux guide runs on a POSIX terminal")
+    from examples.tmux_screens import _run
+
+    ready = tmp_path / "ready"
+    script = (
+        "import os, pathlib, sys, time\n"
+        "sys.stdout.buffer.write(b'O' * 262144)\n"
+        "sys.stderr.buffer.write(b'E' * 262144)\n"
+        "ready = pathlib.Path(sys.argv[1])\n"
+        "pending = ready.with_suffix('.tmp')\n"
+        "pending.write_text(str(os.getpid()))\n"
+        "pending.rename(ready)\n"
+        "time.sleep(30)\n"
+    )
+    task = asyncio.create_task(
+        _run(sys.executable, "-c", script, str(ready), env=dict(os.environ))
+    )
+    try:
+        async with asyncio.timeout(4):
+            while not ready.exists():
+                await asyncio.sleep(0.01)
+    finally:
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(ready.read_text()), 0)

@@ -27,6 +27,13 @@ Immutable {class}`~libvt.snapshot.Snapshot` captures, {attr}`~libvt.terminal.Ter
 Three decoupled testing systems built on snapshots: {mod}`libvt.testing`, {mod}`libvt.pytest_plugin` (`libvt[pytest]`), and {mod}`libvt.contrib.syrupy` (`libvt[syrupy]`).
 :::
 
+:::{grid-item-card} Which screen am I testing?
+:link: tmux-screens
+:link-type: doc
+Compare a tmux pane with an attached client in copy mode and route a mouse
+click after a resize.
+:::
+
 :::{grid-item-card} Synchronized Output & `asyncio`
 :link: sync-and-asyncio
 :link-type: doc
@@ -55,6 +62,7 @@ Differences in terminal construction, coordinates, alternate screens, and query 
 architecture
 snapshots
 testing
+tmux-screens
 sync-and-asyncio
 protocols-and-input
 migrating-from-pyte

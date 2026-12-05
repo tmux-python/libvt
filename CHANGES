@@ -36,6 +36,12 @@ Add dedicated API reference pages for {mod}`libvt.views`,
 `syrupy`) into per-module directories, and add Sphinx `rediraffe` redirects for
 moved API URLs.
 
+#### Observe a pane and its attached tmux client (#141)
+
+The {doc}`tmux screen guide <topics/tmux-screens>` compares application
+output with an attached client's copy-mode view. The example translates a
+pane-local click after resize and checks which child received it.
+
 ## libvt 0.0.1a6 (2026-12-05)
 
 `libvt` 0.0.1a6 adds soft-wrapped logical-line reading and `wait_for()`
